@@ -1,0 +1,213 @@
+services:
+  mongo:
+    image: mongo:6
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  identity:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: >
+      uvicorn services.identity.main:app --host 0.0.0.0 --port 8000
+      --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=*
+      --timeout-keep-alive 65 --log-level ${LOG_LEVEL:-info}
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=false
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  admin:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: >
+      uvicorn services.admin.main:app --host 0.0.0.0 --port 8000
+      --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=*
+      --timeout-keep-alive 65 --log-level ${LOG_LEVEL:-info}
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=false
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  config:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: >
+      uvicorn services.config.main:app --host 0.0.0.0 --port 8000
+      --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=*
+      --timeout-keep-alive 65 --log-level ${LOG_LEVEL:-info}
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=false
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  integrations:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: >
+      uvicorn services.integrations.main:app --host 0.0.0.0 --port 8000
+      --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=*
+      --timeout-keep-alive 65 --log-level ${LOG_LEVEL:-info}
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=false
+    depends_on:
+      - mongo
+      - redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  datalake:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: >
+      uvicorn services.datalake.main:app --host 0.0.0.0 --port 8000
+      --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=*
+      --timeout-keep-alive 65 --log-level ${LOG_LEVEL:-info}
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=false
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  sales:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: >
+      uvicorn services.sales.main:app --host 0.0.0.0 --port 8000
+      --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=*
+      --timeout-keep-alive 65 --log-level ${LOG_LEVEL:-info}
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=false
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: >
+      uvicorn services.dashboard.main:app --host 0.0.0.0 --port 8000
+      --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=*
+      --timeout-keep-alive 65 --log-level ${LOG_LEVEL:-info}
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=false
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  personal:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: >
+      uvicorn services.personal.main:app --host 0.0.0.0 --port 8000
+      --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips=*
+      --timeout-keep-alive 65 --log-level ${LOG_LEVEL:-info}
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=false
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service.prod
+    command: python services/worker/main.py
+    env_file:
+      - .env
+    environment:
+      - INIT_DB_INDEXES=true
+    depends_on:
+      - mongo
+      - redis
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gateway
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    depends_on:
+      - identity
+      - admin
+      - config
+      - integrations
+      - datalake
+      - sales
+      - dashboard
+      - personal
+
+volumes:
+  mongo_data:

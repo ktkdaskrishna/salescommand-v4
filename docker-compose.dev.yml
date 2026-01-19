@@ -1,0 +1,139 @@
+services:
+  mongo:
+    image: mongo:6
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  identity:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn services.identity.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+
+  admin:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn services.admin.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+
+  config:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn services.config.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+
+  integrations:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn services.integrations.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+      - redis
+
+  datalake:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn services.datalake.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+
+  sales:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn services.sales.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn services.dashboard.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+
+  personal:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: uvicorn services.personal.main:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+    command: python services/worker/main.py
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+      - redis
+
+  gateway:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - identity
+      - admin
+      - config
+      - integrations
+      - datalake
+      - sales
+      - dashboard
+      - personal
+
+  # React UI (CRA) – runs dev server with hot reload
+  # NOTE: the browser must reach the API via localhost, not Docker DNS.
+  # For production, build a static bundle and serve it behind the same domain as the gateway.
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      - REACT_APP_BACKEND_URL=http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gateway
+
+volumes:
+  mongo_data:

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.env
+
+# Node
+frontend/node_modules/
+frontend/build/
+
+# Logs
+*.log
+
+# Tooling outputs
+tools/screenshots/output/
+
+# OS
+.DS_Store

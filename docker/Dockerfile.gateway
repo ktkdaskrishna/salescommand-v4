@@ -1,0 +1,37 @@
+# Production gateway image
+# - Builds the React SPA into static assets
+# - Serves the SPA via Nginx
+# - Proxies /api/* to internal microservices
+
+FROM node:18-alpine AS frontend-build
+
+WORKDIR /frontend
+
+COPY frontend/package.json frontend/yarn.lock ./
+RUN yarn install --frozen-lockfile
+
+COPY frontend/ ./
+
+# Optional: in production we typically serve SPA + API from the same domain.
+# The frontend defaults to '' (same origin) if REACT_APP_BACKEND_URL is unset.
+ARG REACT_APP_BACKEND_URL
+ENV REACT_APP_BACKEND_URL=${REACT_APP_BACKEND_URL}
+
+RUN yarn build
+
+
+FROM nginx:1.27-alpine
+
+# curl is useful for container healthchecks
+RUN apk add --no-cache curl
+
+# Nginx config (SPA + API gateway)
+COPY nginx/nginx.prod.conf /etc/nginx/nginx.conf
+
+# Static assets
+COPY --from=frontend-build /frontend/build /usr/share/nginx/html
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD curl -f http://localhost/healthz || exit 1
+
+EXPOSE 80
